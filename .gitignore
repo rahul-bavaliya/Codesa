@@ -153,11 +153,14 @@ activemq-data/
 .env
 .envrc
 .venv
+.venv/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+.env.*
+!.env.example
 
 # Conda environments
 conda-meta/
@@ -221,3 +224,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# PostgreSQL
+postgres_data/

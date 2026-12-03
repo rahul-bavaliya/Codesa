@@ -227,3 +227,6 @@ __marimo__/
 
 # PostgreSQL
 postgres_data/
+
+#Logging
+logs/

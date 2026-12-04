@@ -7,10 +7,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.domains.address_suggestion.schemas import (
-    AddressAutocompleteResponse,
-    AddressSuggestion,
-)
+from app.api.schemas.common.address import AddressRead
 from app.core.config.config import get_settings
 from app.db.models.country import Country
 from app.db.models.province import Province
@@ -23,57 +20,38 @@ def _resolve_country_and_province(
     country_code: str | None,
     state_name: str | None,
 ) -> tuple[uuid.UUID | None, uuid.UUID | None, str | None, str | None]:
-    country_id: uuid.UUID | None = None
-    province_id: uuid.UUID | None = None
-    resolved_country_code: str | None = country_code.upper() if country_code else None
-    resolved_province_code: str | None = None
+    if not country_code or not state_name:
+        return None, None, country_code.upper() if country_code else None, None
 
-    if resolved_country_code:
-        country = db.scalar(
-            select(Country).where(Country.iso2_code == resolved_country_code)
-        )
-        if country is not None:
-            country_id = country.id
-            resolved_country_code = country.iso2_code
+    normalized_cc = country_code.strip().upper()
+    country = db.scalar(select(Country).where(Country.iso2_code == normalized_cc))
+    if country is None:
+        return None, None, normalized_cc, None
 
-            if state_name:
-                normalized_state = state_name.strip().lower()
-                provinces = list(
-                    db.scalars(
-                        select(Province).where(Province.country_id == country.id)
-                    ).all()
-                )
-                for prov in provinces:
-                    if (
-                        prov.name.strip().lower() == normalized_state
-                        or prov.code.strip().lower() == normalized_state
-                    ):
-                        province_id = prov.id
-                        resolved_province_code = prov.code
-                        break
+    normalized_state = state_name.strip().lower()
+    provinces = list(
+        db.scalars(select(Province).where(Province.country_id == country.id)).all()
+    )
+    for prov in provinces:
+        if (
+            prov.name.strip().lower() == normalized_state
+            or prov.code.strip().lower() == normalized_state
+        ):
+            return country.id, prov.id, country.iso2_code, prov.code
 
-    return country_id, province_id, resolved_country_code, resolved_province_code
+    return country.id, None, country.iso2_code, None
 
 
-def _format_address_line_1(props: dict[str, Any]) -> str:
+def _format_address_line_1(props: dict[str, Any]) -> str | None:
     housenumber = (props.get("housenumber") or "").strip()
     street = (props.get("street") or props.get("name") or "").strip()
     if housenumber and street:
         return f"{housenumber} {street}"
-    return street or housenumber or ""
+    return street or None
 
-
-def _build_label(props: dict[str, Any], line1: str) -> str:
-    parts = [
-        line1,
-        props.get("city") or props.get("town") or props.get("village"),
-        props.get("state"),
-        props.get("postcode"),
-        props.get("country"),
-    ]
-    return ", ".join(str(p).strip() for p in parts if p and str(p).strip())
 
 async def autocomplete_address(
+    db: Session,
     *,
     q: str,
     limit: int = 5,
@@ -81,7 +59,7 @@ async def autocomplete_address(
     lat: float | None = None,
     lon: float | None = None,
     country_code: str | None = None,
-) -> dict[str, Any]:
+) -> list[AddressRead]:
     settings = get_settings()
     params: dict[str, Any] = {
         "q": q.strip(),
@@ -140,38 +118,38 @@ async def autocomplete_address(
             detail="Address autofill provider is currently unavailable.",
         ) from exc
 
-    suggestions: list[dict[str, Any]] = []
+    addresses: list[AddressRead] = []
     for feature in payload.get("features", []):
         props: dict[str, Any] = feature.get("properties") or {}
-        coords: list[Any] = (feature.get("geometry") or {}).get("coordinates") or []
 
-        parts = [
-            props.get("housenumber"),
-            props.get("street") or props.get("name"),
-            props.get("city") or props.get("town") or props.get("village"),
+        line1 = _format_address_line_1(props)
+        city = (
+            props.get("city") or props.get("town") or props.get("village") or ""
+        ).strip()
+        postal_code = (props.get("postcode") or "").strip()
+
+        if not line1 or not city or not postal_code:
+            continue
+
+        country_id, province_id, resolved_cc, resolved_pc = _resolve_country_and_province(
+            db,
+            props.get("countrycode"),
             props.get("state"),
-            props.get("postcode"),
-            props.get("country"),
-        ]
-        label = ", ".join(str(p).strip() for p in parts if p and str(p).strip())
+        )
+        if country_id is None or province_id is None:
+            continue
 
-        suggestions.append(
-            {
-                "label": label,
-                "housenumber": props.get("housenumber"),
-                "street": props.get("street") or props.get("name"),
-                "city": props.get("city") or props.get("town") or props.get("village"),
-                "state": props.get("state"),
-                "postcode": props.get("postcode"),
-                "country": props.get("country"),
-                "country_code": props.get("countrycode"),
-                "longitude": float(coords[0]) if len(coords) >= 2 else None,
-                "latitude": float(coords[1]) if len(coords) >= 2 else None,
-            }
+        addresses.append(
+            AddressRead(
+                address_line_1=line1,
+                address_line_2=None,
+                city=city,
+                postal_code=postal_code,
+                country_id=country_id,
+                province_id=province_id,
+                country_code=resolved_cc,
+                province_code=resolved_pc,
+            )
         )
 
-    return {
-        "query": q.strip(),
-        "attribution": "© OpenStreetMap contributors",
-        "results": suggestions,
-    }
+    return addresses

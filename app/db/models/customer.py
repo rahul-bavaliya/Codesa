@@ -3,7 +3,9 @@ import uuid
 
 from sqlalchemy import Boolean, CheckConstraint, Date, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
-
+from typing import Any
+from sqlalchemy import JSON
+from sqlalchemy.dialects.postgresql import JSONB
 from app.db.base import Base
 
 
@@ -27,7 +29,7 @@ class Customer(Base):
     )
 
     # 1–6: Store, type, business & contact info
-    store_location: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    store_location: Mapped[int] = mapped_column(Integer, nullable=True, index=True)
     customer_type: Mapped[str] = mapped_column(String(1), nullable=False, index=True)
     business_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
     company_name: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
@@ -39,8 +41,12 @@ class Customer(Base):
     secondary_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     # 9–10: Addresses
-    mailing_address: Mapped[str | None] = mapped_column(Text, nullable=True)
-    shipping_address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mailing_address: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=True
+    )
+    shipping_address: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=True
+    )
 
     # 11–14: Status, identity/insurance, and expiry
     status_code: Mapped[str] = mapped_column(

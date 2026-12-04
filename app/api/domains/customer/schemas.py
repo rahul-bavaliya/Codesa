@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.api.schemas.common.address import AddressCreate
+
 
 class CustomerBase(BaseModel):
     store_location: int = Field(..., ge=1)
@@ -14,8 +16,8 @@ class CustomerBase(BaseModel):
     title: str | None = Field(default=None, max_length=100)
     primary_phone: str | None = Field(default=None, max_length=32)
     secondary_phone: str | None = Field(default=None, max_length=32)
-    mailing_address: str | None = None
-    shipping_address: str | None = None
+    mailing_address: AddressCreate | None = None
+    shipping_address: AddressCreate | None = None
     status_code: str = Field(default="ACTIVE", min_length=1, max_length=32)
     sin_ssn: str | None = Field(default=None, max_length=32)
     insurance_no: str | None = Field(default=None, max_length=64)
@@ -45,8 +47,8 @@ class CustomerUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=100)
     primary_phone: str | None = Field(default=None, max_length=32)
     secondary_phone: str | None = Field(default=None, max_length=32)
-    mailing_address: str | None = None
-    shipping_address: str | None = None
+    mailing_address: AddressCreate | None = None
+    shipping_address: AddressCreate | None = None
     status_code: str | None = Field(default=None, min_length=1, max_length=32)
     sin_ssn: str | None = Field(default=None, max_length=32)
     insurance_no: str | None = Field(default=None, max_length=64)

@@ -40,6 +40,12 @@ class Settings:
         self.db_pool_timeout: int = int(os.getenv("DB_POOL_TIMEOUT", "30"))
 
 
+        self.photon_base_url: str = os.getenv("PHOTON_BASE_URL", "https://photon.komoot.io").rstrip("/")
+        self.photon_timeout_seconds: float = float(os.getenv("PHOTON_TIMEOUT_SECONDS", "5.0"))
+        self.photon_default_lat: float | None = float(os.getenv("PHOTON_DEFAULT_LAT", "50.4452"))
+        self.photon_default_lon: float | None = float(os.getenv("PHOTON_DEFAULT_LON", "-104.6189"))
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     return Settings()

@@ -8,7 +8,7 @@ from app.api.schemas.common.address import AddressCreate
 
 
 class CustomerBase(BaseModel):
-    store_location: int = Field(..., ge=1)
+    store_location: int | None = Field(default=None, ge=1)
     customer_type: Literal["b", "i"]
     business_type: str | None = Field(default=None, max_length=120)
     company_name: str | None = Field(default=None, max_length=200)
@@ -47,15 +47,17 @@ class CustomerUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=100)
     primary_phone: str | None = Field(default=None, max_length=32)
     secondary_phone: str | None = Field(default=None, max_length=32)
+    email: str | None = Field(default=None, max_length=255)
     mailing_address: AddressCreate | None = None
     shipping_address: AddressCreate | None = None
-    status_code: str | None = Field(default=None, min_length=1, max_length=32)
+    status_code: str = Field(default="ACTIVE", min_length=1, max_length=32)
     sin_ssn: str | None = Field(default=None, max_length=32)
     insurance_no: str | None = Field(default=None, max_length=64)
     expiry_date: date | None = None
-    is_gst_exempt: bool | None = None
+    is_gst_exempt: bool = False
     gst_no: str | None = Field(default=None, max_length=32)
-    is_active: bool | None = None
+    notes: str | None = None
+    is_active: bool = True
 
     @field_validator("customer_type", mode="before")
     @classmethod

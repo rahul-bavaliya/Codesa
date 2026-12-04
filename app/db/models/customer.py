@@ -29,18 +29,19 @@ class Customer(Base):
     )
 
     # 1–6: Store, type, business & contact info
-    store_location: Mapped[int] = mapped_column(Integer, nullable=True, index=True)
+    store_location: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     customer_type: Mapped[str] = mapped_column(String(1), nullable=False, index=True)
     business_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
     company_name: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
     contact_name: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
     title: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
-    # 7–8: Phones
+    # 7–8 + email: Phones & email
     primary_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     secondary_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
 
-    # 9–10: Addresses
+   # 9–10: Addresses (JSONB)
     mailing_address: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB().with_variant(JSON(), "sqlite"), nullable=True
     )
@@ -59,6 +60,9 @@ class Customer(Base):
     # 15–16: GST exemption & registration
     is_gst_exempt: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     gst_no: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+    # Notes
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Standard audit flags/timestamps
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

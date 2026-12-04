@@ -20,6 +20,7 @@ def list_customers(
     store_location: int | None = None,
     customer_type: str | None = None,
     status_code: str | None = None,
+    email: str | None = None,
     is_active: bool | None = None,
     skip: int = 0,
     limit: int = 100,
@@ -32,6 +33,8 @@ def list_customers(
         stmt = stmt.where(Customer.customer_type == customer_type.strip().lower())
     if status_code is not None:
         stmt = stmt.where(Customer.status_code == status_code)
+    if email is not None:
+        stmt = stmt.where(Customer.email == email.strip().lower())
     if is_active is not None:
         stmt = stmt.where(Customer.is_active == is_active)
 
@@ -77,7 +80,7 @@ def update_customer(
     payload: CustomerUpdate,
 ) -> Customer:
     customer = get_customer_or_404(db, customer_id)
-    updates = payload.model_dump(exclude_unset=True)
+    updates = payload.model_dump(exclude_unset=True, mode="json")
 
     for field, value in updates.items():
         setattr(customer, field, value)

@@ -1,34 +1,71 @@
+from datetime import date
 import uuid
-from datetime import datetime
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from typing import Literal
 
-from app.api.schemas.common.address import AddressCreate, AddressRead, AddressUpdate
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CustomerBase(BaseModel):
-    first_name: str = Field(..., min_length=1, max_length=100)
-    last_name: str = Field(..., min_length=1, max_length=100)
-    email: EmailStr
-    phone_number: str | None = Field(default=None, max_length=32)
+    store_location: int = Field(..., ge=1)
+    customer_type: Literal["b", "i"]
+    business_type: str | None = Field(default=None, max_length=120)
+    company_name: str | None = Field(default=None, max_length=200)
+    contact_name: str | None = Field(default=None, max_length=200)
+    title: str | None = Field(default=None, max_length=100)
+    primary_phone: str | None = Field(default=None, max_length=32)
+    secondary_phone: str | None = Field(default=None, max_length=32)
+    mailing_address: str | None = None
+    shipping_address: str | None = None
+    status_code: str = Field(default="ACTIVE", min_length=1, max_length=32)
+    sin_ssn: str | None = Field(default=None, max_length=32)
+    insurance_no: str | None = Field(default=None, max_length=64)
+    expiry_date: date | None = None
+    is_gst_exempt: bool = False
+    gst_no: str | None = Field(default=None, max_length=32)
+    is_active: bool = True
+
+    @field_validator("customer_type", mode="before")
+    @classmethod
+    def normalize_customer_type(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
 
 
 class CustomerCreate(CustomerBase):
-    address: AddressCreate
+    pass
 
 
 class CustomerUpdate(BaseModel):
-    first_name: str | None = Field(default=None, min_length=1, max_length=100)
-    last_name: str | None = Field(default=None, min_length=1, max_length=100)
-    email: EmailStr | None = None
-    phone_number: str | None = Field(default=None, max_length=32)
-    address: AddressUpdate | None = None
+    store_location: int | None = Field(default=None, ge=1)
+    customer_type: Literal["b", "i"] | None = None
+    business_type: str | None = Field(default=None, max_length=120)
+    company_name: str | None = Field(default=None, max_length=200)
+    contact_name: str | None = Field(default=None, max_length=200)
+    title: str | None = Field(default=None, max_length=100)
+    primary_phone: str | None = Field(default=None, max_length=32)
+    secondary_phone: str | None = Field(default=None, max_length=32)
+    mailing_address: str | None = None
+    shipping_address: str | None = None
+    status_code: str | None = Field(default=None, min_length=1, max_length=32)
+    sin_ssn: str | None = Field(default=None, max_length=32)
+    insurance_no: str | None = Field(default=None, max_length=64)
+    expiry_date: date | None = None
+    is_gst_exempt: bool | None = None
+    gst_no: str | None = Field(default=None, max_length=32)
+    is_active: bool | None = None
+
+    @field_validator("customer_type", mode="before")
+    @classmethod
+    def normalize_customer_type(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
 
 
-class CustomerResponse(CustomerBase):
+class CustomerRead(CustomerBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    customer_code: int
-    address: AddressRead | None = None
-    created_at: datetime
-    updated_at: datetime
+    created_at: str
+    updated_at: str

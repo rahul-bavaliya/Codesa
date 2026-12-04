@@ -1,99 +1,72 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.api.domains.customer import service
 from app.api.domains.customer.schemas import (
     CustomerCreate,
-    CustomerResponse,
+    CustomerRead,
     CustomerUpdate,
 )
-from app.api.domains.customer.service import (
-    CustomerCodeExhaustedError,
-    DuplicateCustomerEmailError,
-    InvalidAddressLocationError,
-    create_customer,
-    get_customer_by_id,
-    list_customers,
-    update_customer,
-)
 from app.db.deps import get_db
+from app.db.models.customer import Customer
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
 
-@router.post(
-    "",
-    response_model=CustomerResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def create_customer_endpoint(
-    payload: CustomerCreate,
-    db: Session = Depends(get_db),
-) -> CustomerResponse:
-    try:
-        return create_customer(db=db, payload=payload)
-    except DuplicateCustomerEmailError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    except InvalidAddressLocationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(exc),
-        ) from exc
-    except CustomerCodeExhaustedError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-
-
-@router.get("", response_model=list[CustomerResponse])
-def list_customers_endpoint(
+@router.get("", response_model=list[CustomerRead])
+def get_customers(
+    store_location: int | None = Query(default=None, ge=1),
+    customer_type: Literal["b", "i"] | None = Query(default=None),
+    status_code: str | None = Query(default=None),
+    email: str | None = Query(default=None),
+    is_active: bool | None = Query(default=None),
     skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
-) -> list[CustomerResponse]:
-    return list_customers(db=db, skip=skip, limit=limit)
+) -> list[Customer]:
+    return service.list_customers(
+        db,
+        store_location=store_location,
+        customer_type=customer_type,
+        status_code=status_code,
+        email=email,
+        is_active=is_active,
+        skip=skip,
+        limit=limit,
+    )
 
 
-@router.get("/{customer_id}", response_model=CustomerResponse)
-def get_customer_endpoint(
+@router.get("/{customer_id}", response_model=CustomerRead)
+def get_customer(
     customer_id: uuid.UUID,
     db: Session = Depends(get_db),
-) -> CustomerResponse:
-    customer = get_customer_by_id(db=db, customer_id=customer_id)
-    if not customer:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Customer not found.",
-        )
-    return customer
+) -> Customer:
+    return service.get_customer_or_404(db, customer_id)
 
 
-@router.patch("/{customer_id}", response_model=CustomerResponse)
-def update_customer_endpoint(
+@router.post("", response_model=CustomerRead, status_code=status.HTTP_201_CREATED)
+def post_customer(
+    payload: CustomerCreate,
+    db: Session = Depends(get_db),
+) -> Customer:
+    return service.create_customer(db, payload)
+
+
+@router.patch("/{customer_id}", response_model=CustomerRead)
+def patch_customer(
     customer_id: uuid.UUID,
     payload: CustomerUpdate,
     db: Session = Depends(get_db),
-) -> CustomerResponse:
-    try:
-        customer = update_customer(db=db, customer_id=customer_id, payload=payload)
-    except DuplicateCustomerEmailError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    except InvalidAddressLocationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(exc),
-        ) from exc
+) -> Customer:
+    return service.update_customer(db, customer_id, payload)
 
-    if not customer:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Customer not found.",
-        )
-    return customer
+
+@router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_customer(
+    customer_id: uuid.UUID,
+    db: Session = Depends(get_db),
+) -> None:
+    service.delete_customer(db, customer_id)

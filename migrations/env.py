@@ -28,7 +28,14 @@ def _get_database_url() -> str:
     settings = get_settings()
     if settings.database_url:
         return settings.database_url
-    return config.get_main_option("sqlalchemy.url")
+
+    ini_url = config.get_main_option("sqlalchemy.url")
+    if ini_url:
+        return ini_url
+
+    raise RuntimeError(
+        "No database URL found in settings/.env or alembic.ini (sqlalchemy.url)"
+    )
 
 
 target_metadata = Base.metadata

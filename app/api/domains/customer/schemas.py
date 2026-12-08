@@ -8,7 +8,7 @@ from app.api.schemas.common.address import AddressCreate
 
 
 class CustomerBase(BaseModel):
-    store_location: int | None = Field(default=None, ge=1)
+    branch_number: int | None = Field(default=None, ge=1)
     customer_type: Literal["b", "i"]
     business_type: str | None = Field(default=None, max_length=120)
     company_name: str | None = Field(default=None, max_length=200)
@@ -16,6 +16,7 @@ class CustomerBase(BaseModel):
     title: str | None = Field(default=None, max_length=100)
     primary_phone: str | None = Field(default=None, max_length=32)
     secondary_phone: str | None = Field(default=None, max_length=32)
+    email: str | None = Field(default=None, max_length=255)
     mailing_address: AddressCreate | None = None
     shipping_address: AddressCreate | None = None
     status_code: str = Field(default="ACTIVE", min_length=1, max_length=32)
@@ -39,7 +40,7 @@ class CustomerCreate(CustomerBase):
 
 
 class CustomerUpdate(BaseModel):
-    store_location: int | None = Field(default=None, ge=1)
+    branch_number: int | None = Field(default=None, ge=1)
     customer_type: Literal["b", "i"] | None = None
     business_type: str | None = Field(default=None, max_length=120)
     company_name: str | None = Field(default=None, max_length=200)

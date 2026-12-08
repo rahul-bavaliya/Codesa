@@ -29,7 +29,7 @@ class Customer(Base):
     )
 
     # 1–6: Store, type, business & contact info
-    store_location: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    branch_number: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     customer_type: Mapped[str] = mapped_column(String(1), nullable=False, index=True)
     business_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
     company_name: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)

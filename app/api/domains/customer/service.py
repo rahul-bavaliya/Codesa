@@ -17,7 +17,7 @@ def _utc_now_iso() -> str:
 def list_customers(
     db: Session,
     *,
-    store_location: int | None = None,
+    branch_number: int | None = None,
     customer_type: str | None = None,
     status_code: str | None = None,
     email: str | None = None,
@@ -27,8 +27,8 @@ def list_customers(
 ) -> list[Customer]:
     stmt = select(Customer)
 
-    if store_location is not None:
-        stmt = stmt.where(Customer.store_location == store_location)
+    if branch_number is not None:
+        stmt = stmt.where(Customer.branch_number == branch_number)
     if customer_type is not None:
         stmt = stmt.where(Customer.customer_type == customer_type.strip().lower())
     if status_code is not None:
@@ -100,14 +100,16 @@ def update_customer(
     return customer
 
 
-def delete_customer(db: Session, customer_id: uuid.UUID) -> None:
+def delete_customer(db: Session, customer_id: uuid.UUID) -> Customer:
     customer = get_customer_or_404(db, customer_id)
-    db.delete(customer)
+    customer.is_active = False
+    customer.updated_at = _utc_now_iso()
     try:
-        db.commit()
+        db.flush()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Could not delete customer because it is referenced by other records.",
+            detail="Unable to deactivate customer due to conflicting state",
         ) from exc
+    return customer

@@ -18,7 +18,7 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 
 @router.get("", response_model=list[CustomerRead])
 def get_customers(
-    store_location: int | None = Query(default=None, ge=1),
+    branch_number: int | None = Query(default=None, ge=1),
     customer_type: Literal["b", "i"] | None = Query(default=None),
     status_code: str | None = Query(default=None),
     email: str | None = Query(default=None),
@@ -29,7 +29,7 @@ def get_customers(
 ) -> list[Customer]:
     return service.list_customers(
         db,
-        store_location=store_location,
+        branch_number=branch_number,
         customer_type=customer_type,
         status_code=status_code,
         email=email,
@@ -64,9 +64,9 @@ def patch_customer(
     return service.update_customer(db, customer_id, payload)
 
 
-@router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{customer_id}", response_model=CustomerRead, status_code=status.HTTP_200_OK)
 def remove_customer(
     customer_id: uuid.UUID,
     db: Session = Depends(get_db),
-) -> None:
-    service.delete_customer(db, customer_id)
+) -> Customer:
+    return service.delete_customer(db, customer_id)

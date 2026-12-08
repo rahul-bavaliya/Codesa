@@ -8,6 +8,7 @@ from app.api.schemas.common.address import AddressCreate
 
 class BranchBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
+    branch_number: int | None = Field(default=None, ge=1)
     address: AddressCreate | None = None
     division_Name: str = Field(..., min_length=3, max_length=120)
     latitude: float | None = Field(default=None, ge=-90, le=90)
